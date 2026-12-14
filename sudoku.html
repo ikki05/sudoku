@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Butter &amp; blush sudoku</title>
+<meta name="claude:search" content="A playable sudoku game with three difficulty levels, pencil notes, hints and a timer. Butter yellow and pink colours with braille dot art decoration. Also known as a number puzzle or logic grid game.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFEF9F;--panel:#FFF8CF;--cell:#FFFBE3;--peer:#FFE97A;--sel:#F9B4CC;--same:#F6C5D8;--line:#E9A1BC;--thick:#C4457A;--ink:#4F2336;--user:#C42D6B;--bad:#D9304F;--dot:rgba(228,85,143,.25);--art:#D6558A;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#4A2030;--panel:#5C2A3D;--cell:#673349;--peer:#7E4259;--sel:#B04B75;--same:#92485F;--line:#94546C;--thick:#FFB3D0;--ink:#FFE98A;--user:#FF9EC4;--bad:#FF6B86;--dot:rgba(255,179,208,.14);--art:#FFB3D0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#4A2030;--panel:#5C2A3D;--cell:#673349;--peer:#7E4259;--sel:#B04B75;--same:#92485F;--line:#94546C;--thick:#FFB3D0;--ink:#FFE98A;--user:#FF9EC4;--bad:#FF6B86;--dot:rgba(255,179,208,.14);--art:#FFB3D0;color-scheme:dark}
+*{box-sizing:border-box}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);background-image:radial-gradient(var(--dot) 1.6px,transparent 1.8px);background-size:18px 18px;color:var(--ink);font-family:"Fredoka",ui-rounded,"Segoe UI",system-ui,sans-serif;min-height:100vh}
+main{max-width:980px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-wrap:wrap;gap:24px 36px;justify-content:center;align-items:flex-start}
+header{flex:1 1 280px;max-width:380px}
+h1{font-size:clamp(2.2rem,6vw,3.4rem);line-height:1;margin:0 0 6px;font-weight:600}
+.sub{margin:0 0 14px;font-size:1.05rem;opacity:.85;max-width:30ch}
+pre.art{margin:0;color:var(--art);font:11px/1 "DejaVu Sans Mono","Segoe UI Symbol",monospace;overflow:hidden;user-select:none}
+.game{flex:0 1 460px;width:100%}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap}
+.seg{display:flex;background:var(--panel);border-radius:999px;padding:3px;border:2px solid var(--line)}
+.seg button{border:0;background:none;font:inherit;color:inherit;padding:5px 12px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sel);color:var(--ink);font-weight:600}
+#time{font-variant-numeric:tabular-nums;font-size:1.2rem}
+#board{display:grid;grid-template-columns:repeat(9,1fr);border:3px solid var(--thick);border-radius:14px;overflow:hidden;background:var(--line);gap:1px;aspect-ratio:1}
+.c{position:relative;border:0;border-radius:0;background:var(--cell);color:var(--user);font:inherit;font-size:clamp(1.2rem,5.4vw,1.9rem);padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.c.g{color:var(--ink);font-weight:600}
+.c.r{box-shadow:1px 0 0 0 var(--thick)}
+.c.b{margin-bottom:0;box-shadow:0 1px 0 0 var(--thick)}
+.c.r.b{box-shadow:1px 0 0 0 var(--thick),0 1px 0 0 var(--thick)}
+.c.p{background:var(--peer)}
+.c.s2{background:var(--same)}
+.c.s{background:var(--sel)}
+.c.x{color:#C8102E;background:#FFD0CC;font-weight:600}
+.tools button:disabled{opacity:.4;cursor:default}
+.c:focus-visible,button:focus-visible{outline:3px solid var(--thick);outline-offset:-3px}
+.n{display:grid;grid-template-columns:repeat(3,1fr);width:100%;height:100%;font-size:clamp(.5rem,2vw,.72rem);line-height:1;color:var(--ink);opacity:.75;padding:2px;place-items:center}
+.pad{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin-top:14px}
+.pad button,.tools button,.again{font:inherit;color:var(--ink);background:var(--sel);border:0;border-radius:12px;padding:10px 0;cursor:pointer;font-size:1.25rem;font-weight:500}
+.pad button:disabled{opacity:.3;cursor:default}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.tools button{font-size:1rem;background:var(--panel);border:2px solid var(--line)}
+.tools button[aria-pressed=true]{background:var(--sel)}
+#msg{min-height:1.6em;margin:10px 0 0;text-align:center}
+#win{position:fixed;inset:0;background:rgba(60,20,40,.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
+#win.on{display:flex}
+.card{background:var(--panel);border:3px solid var(--thick);border-radius:20px;padding:22px 28px;text-align:center;max-width:320px}
+.card pre{margin:0 auto 8px;color:var(--art);font:16px/1 "DejaVu Sans Mono","Segoe UI Symbol",monospace;display:inline-block}
+.card h2{margin:0 0 6px}
+.again{padding:10px 22px;margin-top:10px}
+@media(max-width:560px){pre.art{font-size:8px}header{text-align:center}.sub{margin-inline:auto}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Sudoku</h1>
+<p class="sub">Fill every row, column and box with 1 to 9. Take your time.</p>
+<pre class="art" aria-hidden="true">⠀⠀⣠⡶⢶⣦⠀⠀⠀⣠⡶⢶⣄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⢰⡟⠀⠀⢹⣧⠀⣸⠏⠀⠀⢻⡆⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⣿⠁⠀⠀⠀⢿⣴⡿⠀⠀⠀⢸⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⣿⠀⠀⠀⠀⢸⣿⠇⠀⠀⠀⢸⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⢿⡆⠀⠀⠀⠈⣿⠀⠀⠀⠀⣸⡇⠀⠀⠀⠀⠀⠀⠀⠀⣀⣀⡀⠀⠀⠀⠀⠀
+⠀⢸⣷⠀⠀⠀⠀⠀⠀⠀⠀⢰⣟⠀⠀⠀⣀⣀⣀⣀⣀⣾⠋⠉⠹⣇⠀⠀⠀⠀
+⠀⣰⡿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠹⣧⣶⠞⠋⠉⠀⠈⠉⠃⠀⠀⢠⡟⠀⠀⠀⠀
+⢠⡿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢹⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠻⣦⡀⠀⠀
+⣸⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢘⣷⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠘⢷⣄⠀
+⢿⡇⠸⣿⠀⠀⠀⠀⠀⠀⣴⣆⠀⢸⡏⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢻⡆
+⠸⣧⡀⠀⠀⢀⣶⣶⡆⠀⠈⠁⣰⡟⠁⠀⠀⠀⠀⠀⠀⠀⢀⣀⠀⠀⠀⠀⣸⡇
+⠀⠙⠻⣦⣄⣀⣀⣈⣁⣀⣤⠾⠋⠀⠀⠀⠀⠀⣀⣠⣴⡶⢿⡿⠿⠶⣶⠶⠟⠀
+⠀⠀⢠⡟⠉⢙⣿⠛⠋⠉⠁⠀⠀⣀⣠⣴⠶⠟⠛⠉⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠘⢿⣤⣘⣿⡀⠀⠀⢀⣴⡿⠋⠉⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠈⠉⠙⠛⠻⠿⠛⠉⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀</pre>
+</header>
+<section class="game" aria-label="Sudoku game">
+<div class="bar">
+<div class="seg" role="group" aria-label="Difficulty"><button data-d="40">Easy</button><button data-d="32">Medium</button><button data-d="26">Hard</button></div>
+<span id="time" aria-live="off">0:00</span>
+</div>
+<div id="board" role="grid" aria-label="Sudoku board"></div>
+<div class="pad" id="pad"></div>
+<div class="tools">
+<button id="notes" aria-pressed="false">Notes</button>
+<button id="erase">Erase</button>
+<button id="hint">Hint (3)</button>
+</div>
+<p id="msg" role="status"></p>
+<div class="tools" style="grid-template-columns:1fr"><button id="new">New game</button></div>
+</section>
+</main>
+<div id="win" role="dialog" aria-modal="true" aria-label="Puzzle solved"><div class="card"><pre aria-hidden="true">⢀⣤⡀⢀⣤⡀
+⣿⣿⣿⣿⣿⣿
+⠻⣿⣿⣿⣿⠟
+⠀⠙⢿⡿⠋⠀</pre><h2>Solved!</h2><p id="wt"></p><button class="again" id="again">Play again</button></div></div>
+<script>
+const $=s=>document.querySelector(s),shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function cands(b,i){const r=i/9|0,c=i%9;let m=0;for(let k=0;k<9;k++){m|=1<<b[r*9+k];m|=1<<b[k*9+c]}const br=r-r%3,bc=c-c%3;for(let y=0;y<3;y++)for(let x=0;x<3;x++)m|=1<<b[(br+y)*9+bc+x];return m}
+function count(b,lim){let best=-1,bm=0,bn=10;for(let i=0;i<81;i++)if(!b[i]){const m=cands(b,i);let n=0;for(let d=1;d<=9;d++)if(!(m>>d&1))n++;if(n<bn){bn=n;best=i;bm=m;if(!n)return 0}}if(best<0)return 1;let t=0;for(let d=1;d<=9&&t<lim;d++)if(!(bm>>d&1)){b[best]=d;t+=count(b,lim-t)}b[best]=0;return t}
+function fill(b){const i=b.indexOf(0);if(i<0)return true;const m=cands(b,i);for(const d of shuf([1,2,3,4,5,6,7,8,9]))if(!(m>>d&1)){b[i]=d;if(fill(b))return true}b[i]=0;return false}
+let sol,giv,val,nt,sel=-1,noteMode=false,secs=0,tick,done=false,diff=40;
+try{diff=+localStorage.getItem('sdk-d')||40}catch(e){}
+const bd=$('#board'),cells=[];
+for(let i=0;i<81;i++){const b=document.createElement('button');b.className='c'+(i%9%3==2&&i%9<8?' r':'')+((i/9|0)%3==2&&i<72?' b':'');b.setAttribute('role','gridcell');b.onclick=()=>{sel=i;draw()};bd.append(b);cells.push(b)}
+const pad=$('#pad');for(let d=1;d<=9;d++){const b=document.createElement('button');b.textContent=d;b.onclick=()=>put(d);pad.append(b)}
+function newGame(){const g=Array(81).fill(0);fill(g);sol=g.slice();const p=g.slice();for(const i of shuf([...Array(81).keys()])){if(81-p.filter(x=>!x).length<=diff)break;const o=p[i];p[i]=0;if(count(p.slice(),2)!=1)p[i]=o}
+giv=p.map(x=>x>0);val=p.slice();nt=Array(81).fill(0);hints=3;hb();sel=-1;done=false;secs=0;$('#msg').textContent='';$('#win').classList.remove('on');clearInterval(tick);tick=setInterval(()=>{secs++;$('#time').textContent=fmt()},1000);$('#time').textContent='0:00';
+document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d==diff));draw()}
+const fmt=()=>(secs/60|0)+':'+String(secs%60).padStart(2,'0');
+function dup(i){const v=val[i];if(!v)return false;const r=i/9|0,c=i%9;for(let j=0;j<81;j++)if(j!=i&&val[j]==v){const jr=j/9|0,jc=j%9;if(jr==r||jc==c||((jr/3|0)==(r/3|0)&&(jc/3|0)==(c/3|0)))return true}return false}
+function draw(){const sr=sel<0?-9:sel/9|0,sc=sel%9,sv=sel<0?0:val[sel];cells.forEach((el,i)=>{const r=i/9|0,c=i%9;let k=el.className.replace(/ ?\b(g|p|s2|s|x)\b/g,'').trim();if(giv[i])k+=' g';if(sel>=0){if(i==sel)k+=' s';else if(r==sr||c==sc||((r/3|0)==(sr/3|0)&&(c/3|0)==(sc/3|0)))k+=' p'}if(!giv[i]&&val[i]&&val[i]!=sol[i])k+=' x';el.className=k;
+if(val[i])el.textContent=val[i];else if(nt[i]){let h='<span class="n">';for(let d=1;d<=9;d++)h+='<span>'+(nt[i]>>d&1?d:'')+'</span>';el.innerHTML=h+'</span>'}else el.textContent='';el.setAttribute('aria-label','Row '+(r+1)+' column '+(c+1)+', '+(val[i]||'empty'))});
+[...pad.children].forEach((b,j)=>b.disabled=val.filter(x=>x==j+1).length>=9)}
+function put(d){if(done||sel<0||giv[sel]){return}if(noteMode&&!val[sel]){nt[sel]^=1<<d}else{val[sel]=val[sel]==d?0:d;nt[sel]=0}$('#msg').textContent='';draw();win()}
+function win(){if(val.every((v,i)=>v==sol[i])){done=true;clearInterval(tick);$('#wt').textContent='Finished in '+fmt()+'.';$('#win').classList.add('on')}}
+$('#erase').onclick=()=>{if(!done&&sel>=0&&!giv[sel]){val[sel]=0;nt[sel]=0;draw()}};
+$('#notes').onclick=e=>{noteMode=!noteMode;e.currentTarget.setAttribute('aria-pressed',noteMode)};
+let hints=3;const hb=()=>{$('#hint').textContent='Hint ('+hints+')';$('#hint').disabled=hints<=0};
+$('#hint').onclick=()=>{if(done||hints<=0)return;let i=sel;if(i<0||giv[i]||val[i]==sol[i]){const o=val.map((v,j)=>v!=sol[j]?j:-1).filter(j=>j>=0);if(!o.length)return;i=o[Math.random()*o.length|0]}sel=i;val[i]=sol[i];nt[i]=0;giv[i]=false;hints--;hb();draw();win()};
+$('#new').onclick=newGame;$('#again').onclick=newGame;
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{diff=+b.dataset.d;try{localStorage.setItem('sdk-d',diff)}catch(e){}newGame()});
+document.addEventListener('keydown',e=>{if(e.key>='1'&&e.key<='9')put(+e.key);else if(e.key=='Backspace'||e.key=='Delete')$('#erase').click();else if(e.key=='n'||e.key=='N')$('#notes').click();else{const m={ArrowLeft:-1,ArrowRight:1,ArrowUp:-9,ArrowDown:9}[e.key];if(m){e.preventDefault();const s=sel<0?40:sel,n=s+m;if(n>=0&&n<81&&!(Math.abs(m)==1&&(n/9|0)!=(s/9|0))){sel=n;draw();cells[n].focus()}}}});
+newGame();
+</script>
+</body>
+</html>
